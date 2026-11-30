@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
@@ -31,7 +32,8 @@ const ProgressReport = dynamic(
   { ssr: false },
 );
 
-export default function Academy() {
+export default function Academy({ startAtHome = false }: { startAtHome?: boolean }) {
+  const [showHome, setShowHome] = useState(startAtHome);
   const [units, setUnits] = useState<Unit[]>([]);
   const [search, setSearch] = useState("");
   const [savedProgress, setSavedProgress] = useState(emptyProgress);
@@ -171,6 +173,8 @@ export default function Academy() {
     setMobileNav(false);
     setArchive({ id, name: file.name, sources });
     setUnits(imported);
+    setShowHome(false);
+    window.history.replaceState({ ...window.history.state, filePeekArchive: id }, "");
     setSavedProgress(data);
     setSearch("");
     saveProgress();
@@ -184,9 +188,15 @@ export default function Academy() {
         const entries = await listArchives();
         if (cancelled) return;
         setSavedArchives(entries);
-        if (entries[0]) {
-          const file = await readSavedArchive(entries[0].id);
-          if (!cancelled) await loadArchive(file, entries[0].id, () => cancelled);
+        const rememberedId = window.history.state?.filePeekArchive;
+        const entry = typeof rememberedId === "string"
+          ? entries.find(item => item.id === rememberedId)
+          : startAtHome ? undefined : entries[0];
+        if (entry) {
+          const file = await readSavedArchive(entry.id);
+          if (!cancelled) await loadArchive(file, entry.id, () => cancelled);
+        } else {
+          setShowHome(true);
         }
       } catch {
         if (!cancelled) setArchiveWarning("The browser could not reopen a saved ZIP. You can still choose a ZIP.");
@@ -196,7 +206,7 @@ export default function Academy() {
     }
     void restoreArchive();
     return () => { cancelled = true; };
-  }, [loadArchive]);
+  }, [loadArchive, startAtHome]);
 
   async function openArchive(getFile: () => Promise<File>, id = "") {
     if (restoring || importing.current) return;
@@ -219,7 +229,23 @@ export default function Academy() {
   }
 
   function switchArchive(id: string) {
-    if (id && id !== archive.id) void openArchive(() => readSavedArchive(id), id);
+    if (!id) return;
+    if (id === archive.id) {
+      setShowHome(false);
+      window.history.replaceState({ ...window.history.state, filePeekArchive: id }, "");
+      window.scrollTo({ top: 0 });
+    } else {
+      void openArchive(() => readSavedArchive(id), id);
+    }
+  }
+
+  function goHome() {
+    saveProgress();
+    setReportOpen(false);
+    setMobileNav(false);
+    setShowHome(true);
+    window.history.replaceState({ ...window.history.state, filePeekArchive: "" }, "");
+    window.scrollTo({ top: 0 });
   }
 
   function toggleComplete(id: string) {
@@ -298,46 +324,50 @@ export default function Academy() {
       <input ref={input} type="file" accept=".zip,application/zip" hidden
         onChange={event => void importFile(event.target.files?.[0])} />
       <header className="viewer-header">
-        <div className="brand"><span className="brand-mark"><CodeIcon size={20} /></span>Fullstack Academy</div>
-        {unit && <div className="progress-actions">
+        <div className="viewer-home-nav">
+          {!showHome && unit && <button type="button" className="icon-btn" onClick={goHome}
+            disabled={busy} aria-label="Back to saved archives"><ArrowLeftIcon size={21} /></button>}
+          <button type="button" className="brand viewer-brand-button" onClick={goHome} disabled={busy}>
+            <span className="brand-mark"><CodeIcon size={20} /></span>File Peek
+          </button>
+        </div>
+        {!showHome && unit && <div className="progress-actions">
           <Button variant="secondary" disabled={busy || results.length === 0}
             onClick={() => { saveProgress(); setReportOpen(true); }}>Export progress</Button>
           <Button variant="secondary" disabled={busy} icon={<UploadSimpleIcon size={17} />}
           onClick={() => input.current?.click()}>Open ZIP</Button></div>}
       </header>
 
-      {restoring ? <main className="upload-page" role="status"><SpinnerIcon size={32} /> Reopening saved archive</main> : !unit ? (
+      {restoring ? <main className="upload-page" role="status"><SpinnerIcon size={32} /> Loading saved archives</main> : showHome || !unit ? (
         <main className="upload-page">
           <section className="upload-card">
             <div className="upload-mark"><FileZipIcon size={30} /></div>
-            <h1>Open a curriculum ZIP</h1>
-            <p>Drop your ZIP here to browse its folders, read lessons, and work through any included quizzes.</p>
+            <h1>Open a ZIP archive</h1>
+            <p>Drop a ZIP here to browse folders and preview Markdown, text, and CSV files.</p>
             <Button disabled={busy} icon={<UploadSimpleIcon size={18} />}
-              onClick={() => input.current?.click()}>Choose ZIP</Button>
+              onClick={() => input.current?.click()}>Add ZIP</Button>
             <p className="muted">ZIPs and progress are saved in your browser.</p>
             {archiveWarning && <p role="status">{archiveWarning}</p>}
-            {savedArchives.length > 0 && <label className="saved-archives">
-              Saved archives
-              <select value="" disabled={busy} onChange={event => switchArchive(event.target.value)}>
-                <option value="">Choose a saved archive</option>
-                {savedArchives.map(entry => <option key={entry.id} value={entry.id}>
-                  {entry.name} ({entry.id.slice(0, 8)})
-                </option>)}
-              </select>
-            </label>}
+          </section>
+          <section className="zip-rules" aria-labelledby="saved-archives-title">
+            <h2 id="saved-archives-title">Saved archives</h2>
+            {savedArchives.length > 0 ? <ul className="archive-library-list">
+              {savedArchives.map(entry => <li key={entry.id}>
+                <button type="button" className="archive-library-entry" disabled={busy}
+                  onClick={() => switchArchive(entry.id)}>
+                  <FileZipIcon size={20} />
+                  <span><strong>{entry.name}</strong><small>{entry.id.slice(0, 8)}</small></span>
+                  <ArrowRightIcon size={18} />
+                </button>
+              </li>)}
+            </ul> : <p className="muted">Your saved ZIPs will appear here.</p>}
+            {unit && !savedArchives.some(entry => entry.id === archive.id) &&
+              <Button variant="secondary" onClick={() => setShowHome(false)}>Resume {archive.name}</Button>}
           </section>
           <section className="zip-rules">
-            <h2>ZIP format</h2>
-            <p>Use a standard unencrypted ZIP. Markdown, TXT, and CSV files are shown in the viewer. Other file types are skipped.</p>
-            <p>To group a lesson and its practice material, put these Markdown files in the same folder.</p>
-            <ul>
-              <li><code>outline.md</code> for the lesson</li>
-              <li><code>quiz.md</code> for optional numbered, open-response questions</li>
-              <li><code>answer-guide.md</code> for optional answers</li>
-              <li><code>interview.md</code> for optional interview practice</li>
-            </ul>
-            <p>Optional progress CSV headers are <code>ID,Status</code> for concept rows and <code>LessonPath,ReadStatus,QuizStatus</code> for lesson rows.</p>
-            <p className="muted">Limits are 40 MiB per ZIP, 2,000 archive entries, 500 preview files, 512 KiB per preview file, and 8 MiB of preview content in total.</p>
+            <h2>Prepare your ZIP</h2>
+            <p>Use an unencrypted ZIP with at least one Markdown, TXT, or CSV file. Ordinary folders appear in the file tree. A folder with <code>outline.md</code> can also group a lesson, quiz, and answer guide.</p>
+            <Link href="/zip-rules/">See ZIP structures, filenames, and limits</Link>
           </section>
         </main>
       ) : (

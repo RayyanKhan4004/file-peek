@@ -1,4 +1,21 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
-export const metadata: Metadata={title:"Fullstack Academy | Learn by building",description:"A guided full-stack development path from your first HTML page to production applications."};
-export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
+
+export const metadata: Metadata = {
+  title: { default: "File Peek", template: "%s | File Peek" },
+  description: "Open ZIP archives, browse folders, and preview documents in your browser.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en"><body>
+    {children}
+    <footer className="site-footer">
+      <nav aria-label="File Peek information">
+        <Link href="/">File Peek</Link>
+        <Link href="/zip-rules/">ZIP rules</Link>
+        <Link href="/privacy/">Privacy</Link>
+      </nav>
+    </footer>
+  </body></html>;
+}

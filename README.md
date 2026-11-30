@@ -1,6 +1,6 @@
-# Fullstack Academy
+# File Peek
 
-Fullstack Academy is a browser-based ZIP viewer for course materials and other text documents. Open a ZIP to browse its files, read Markdown, answer quiz questions, and mark lessons complete. The app starts with an upload screen.
+File Peek opens ZIP archives in the browser so you can browse folders and preview Markdown, TXT, and CSV files. Optional lesson files enable quizzes and progress tracking.
 
 ## Tools
 
@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The viewer is also available at `/learn/`.
+Open http://localhost:3000. The viewer is also available at `/learn/`. The site includes a ZIP structure guide at `/zip-rules/` and storage details at `/privacy/`.
 
 ```powershell
 npm run typecheck
@@ -33,10 +33,10 @@ Deploy the resulting `out/` directory to a static web host. Use HTTPS so the bro
 
 ## ZIP format
 
-Drop one unencrypted ZIP onto the viewer or use **Choose ZIP**. The supplied `Fullstack-Curriculum.zip` follows the same rules as any other archive.
+Drop one unencrypted ZIP onto the viewer or use **Choose ZIP**. Ordinary folders need no special structure. Use `outline.md` in a folder to enable the optional lesson features.
 
 ```text
-MyCourse/
+MyArchive/
   README.md
   Frontend/
     HTML/
@@ -57,7 +57,7 @@ MyCourse/
 
 The viewer stores an exact copy of each uploaded ZIP in IndexedDB. Its SHA-256 ID comes from the ZIP bytes, so uploading the same file under a different name reuses the same archive. Different ZIP files can have the same filename and still keep separate progress.
 
-On reload, the most recently opened ZIP is restored with its last lesson or quiz tab. Choose another ZIP from **Saved archives** to switch. Progress and quiz drafts are stored in localStorage under the archive ID. Earlier progress is picked up the first time you upload a ZIP you used in the previous version.
+The home page lists **Saved archives** and has an **Add ZIP** button. Click the File Peek name or the back arrow in the viewer to return home. Selecting an archive resumes its last lesson or quiz tab. Refreshing an open viewer restores its archive when it was saved. Visiting `/learn/` directly opens the most recently used ZIP. Progress and quiz drafts are stored in localStorage under the archive ID. Earlier progress is picked up the first time you upload a ZIP you used in the previous version.
 
 Storage is specific to the current browser profile and site address, including its port. Clearing site data removes the local copies and progress. The browser may reject storage when it is unavailable or full.
 
@@ -87,6 +87,3 @@ If an older dev server reports a missing Phosphor package, stop that server and 
 | `src/lib/curriculum.ts` | Document grouping and quiz parsing |
 | `src/lib/progress.ts` | CSV imports, browser progress shape, and report data |
 | `src/app/globals.css` | Responsive styles and palette |
-
-
-
