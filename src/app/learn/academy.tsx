@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
@@ -328,7 +329,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
           {!showHome && unit && <button type="button" className="icon-btn" onClick={goHome}
             disabled={busy} aria-label="Back to saved archives"><ArrowLeftIcon size={21} /></button>}
           <button type="button" className="brand viewer-brand-button" onClick={goHome} disabled={busy}>
-            <span className="brand-mark"><CodeIcon size={20} /></span>File Peek
+            <Image className="brand-mark" src="/file-peek-icon.png" width={44} height={44} alt="" />File Peek
           </button>
         </div>
         {!showHome && unit && <div className="progress-actions">

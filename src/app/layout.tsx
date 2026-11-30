@@ -5,6 +5,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "File Peek", template: "%s | File Peek" },
   description: "Open ZIP archives, browse folders, and preview documents in your browser.",
+  icons: {
+    icon: "/file-peek-icon.png",
+    apple: "/file-peek-icon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

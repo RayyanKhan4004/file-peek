@@ -21,7 +21,8 @@ h2 { font-size: 1.35rem; }
 .muted, .file-path { color: var(--muted); font-size: .9rem; }
 .brand, .viewer-header, .viewer-search, .file-link, .ui-button, .viewer-status { display: flex; align-items: center; gap: .65rem; }
 .brand { font-weight: 750; }
-.brand-mark, .upload-mark, .route-state-icon { display: grid; place-items: center; padding: .55rem; border-radius: .6rem; background: var(--teal); }
+.brand-mark { display: block; flex: none; border-radius: .65rem; }
+.upload-mark, .route-state-icon { display: grid; place-items: center; padding: .55rem; border-radius: .6rem; background: var(--teal); }
 .viewer-header { position: sticky; top: 0; z-index: 2; justify-content: space-between; min-height: 65px; padding: .6rem clamp(1rem, 5vw, 4rem); border-bottom: 1px solid var(--border); background: var(--paper); }
 .ui-button { width: fit-content; justify-content: center; text-decoration: none; border: 1px solid var(--border); border-radius: .55rem; padding: .55rem .85rem; color: var(--ink); font-weight: 650; font-size: .9rem; background: var(--paper); }
 .ui-button-primary { background: var(--teal); border-color: var(--teal); }
