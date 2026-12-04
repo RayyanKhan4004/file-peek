@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 type MarkdownProps = {
+  conceptStatus?: (id: string) => boolean | undefined;
   text: string;
   path: string;
   openDocument: (path: string) => boolean;
@@ -102,6 +103,12 @@ export function Markdown(props: MarkdownProps) {
     if (block.startsWith("```")) {
       const end = lines.length > 1 && lines.at(-1)?.startsWith("```") ? -1 : undefined;
       return <pre key={index}><code>{lines.slice(1, end).join("\n")}</code></pre>;
+    }
+    if (props.conceptStatus) {
+      for (let i = 0; i < lines.length; i++) {
+        lines[i] = lines[i].replace(/^- \[ \] ([A-Za-z\d-]+):/, (marker, id: string) =>
+          props.conceptStatus?.(id) ? "- [x] " + id + ":" : marker);
+      }
     }
     const items = lines.map(line => /^(?:[-*]|\d+\.)\s+(.*)$/.exec(line));
     if (items.every(item => item !== null)) {

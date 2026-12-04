@@ -123,3 +123,9 @@ th { background: var(--mint); }
 .archive-library-entry:hover { background: var(--mint); }
 .archive-library-entry strong, .archive-library-entry small { display: block; overflow-wrap: anywhere; }
 .archive-library-entry small { color: var(--muted); }
+
+.archive-explorer { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 2rem; padding: 2rem; overflow-wrap: anywhere; }
+.archive-explorer ul { list-style: none; padding-left: 1rem; }
+.archive-explorer button, .archive-explorer summary { cursor: pointer; padding: .35rem; }
+.archive-explorer button { background: transparent; border: 0; color: inherit; text-align: left; }
+@media (max-width: 700px) { .archive-explorer { grid-template-columns: 1fr; padding: 1rem; } }

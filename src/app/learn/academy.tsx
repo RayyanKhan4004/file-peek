@@ -19,7 +19,9 @@ import { SpinnerIcon } from "@/components/ui/spinner-icon";
 import { FileTree } from "@/components/file-tree";
 import { Markdown, headings } from "@/components/markdown";
 import { archiveId, listArchives, readSavedArchive, saveArchive, type ArchiveEntry } from "@/lib/archive-storage";
-import { readArchive } from "@/lib/archive";
+import { ArchiveExplorer } from "@/components/archive-explorer";
+import { indexFile } from "@/lib/index-file";
+import { canRead, readArchive, type IndexedEntry } from "@/lib/archive";
 import { buildUnits, parseQuiz, type Unit } from "@/lib/curriculum";
 
 import { CsvPreview } from "@/components/csv-preview";
@@ -35,6 +37,8 @@ const ProgressReport = dynamic(
 
 export default function Academy({ startAtHome = false }: { startAtHome?: boolean }) {
   const [showHome, setShowHome] = useState(startAtHome);
+  const [listing, setListing] = useState<{ file: File; entries: IndexedEntry[] }>();
+  const [exploring, setExploring] = useState(true);
   const [units, setUnits] = useState<Unit[]>([]);
   const [search, setSearch] = useState("");
   const [savedProgress, setSavedProgress] = useState(emptyProgress);
@@ -42,6 +46,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
   const [savedArchives, setSavedArchives] = useState<ArchiveEntry[]>([]);
   const [restoring, setRestoring] = useState(true);
   const [archiveWarning, setArchiveWarning] = useState("");
+  const exportTrigger = useRef<HTMLButtonElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [storageWarning, setStorageWarning] = useState("");
   const progressRef = useRef({ data: emptyProgress, storageKey: "", dirty: false });
@@ -122,14 +127,9 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
   }
 
   const loadArchive = useCallback(async (file: File, existingId = "", cancelled: () => boolean = () => false) => {
-    const documents = await readArchive(file);
-    const imported = buildUnits(documents);
-    const { progress: baseline, sources } = progressFromCsv(documents, imported);
+    const entries = await indexFile(file);
     let id = existingId;
-    let storageKey = "";
-    let restored = baseline;
     let warning = "";
-
     try {
       if (!id) id = await archiveId(file);
     } catch {
@@ -142,45 +142,77 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
         await saveArchive(entry, file);
         if (!cancelled()) setSavedArchives(previous => [entry, ...previous.filter(item => item.id !== id)]);
       } catch {
-        warning = existingId ? "The browser could not update this archive’s recent activity."
+        warning = existingId ? "The browser could not update this archive's recent activity."
           : "The browser could not save a copy of this ZIP. It is open for this session.";
       }
     }
 
     if (cancelled()) return;
     saveProgress();
-    try {
-      storageKey = id ? "academy-archive-progress:" + id : await progressStorageKey(documents);
-      const current = storageKey ? localStorage.getItem(storageKey) : null;
-      const legacyKey = !current && id ? await progressStorageKey(documents) : "";
-      const previous = current ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
-      restored = restoreProgress(previous, baseline, imported);
-    } catch {
-      // Storage may be unavailable or the saved progress record may be unreadable.
-    }
-    if (cancelled()) return;
-    const first = imported.find(item => item.isLesson) ?? imported[0];
-    const position = restored.position ?? { id: first.id, tab: "lesson" as const };
-    const data = {
-      ...restored,
-      position,
-      viewed: position.tab === "lesson" && !restored.viewed.includes(position.id)
-        ? [...restored.viewed, position.id] : restored.viewed,
-    };
-    progressRef.current = { data, storageKey, dirty: true };
-    setStorageWarning("");
-    setArchiveWarning(warning);
-    setReportOpen(false);
-    setMobileNav(false);
-    setArchive({ id, name: file.name, sources });
-    setUnits(imported);
+    progressRef.current = { data: emptyProgress, storageKey: "", dirty: false };
+    setListing({ file, entries });
+    setExploring(true);
+    setUnits([]);
+    setArchive({ id, name: file.name, sources: [] });
     setShowHome(false);
+    setArchiveWarning(warning);
+    setStorageWarning("");
+    setReportOpen(false);
     window.history.replaceState({ ...window.history.state, filePeekArchive: id }, "");
-    setSavedProgress(data);
-    setSearch("");
-    saveProgress();
-    window.scrollTo({ top: 0 });
   }, [saveProgress]);
+
+  async function openReader() {
+    if (!listing || importing.current) return;
+    if (units.length) { setExploring(false); return; }
+    importing.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const documents = await readArchive(listing.file, listing.entries);
+      const imported = buildUnits(documents);
+      const { progress: baseline, sources } = progressFromCsv(documents, imported);
+      const { id } = archive;
+      let restored = baseline;
+      let storageKey = "";
+      try {
+        storageKey = id ? "academy-archive-progress:" + id : await progressStorageKey(documents);
+        const current = storageKey ? localStorage.getItem(storageKey) : null;
+        const legacyKey = !current && id ? await progressStorageKey(documents) : "";
+        const previous = current ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
+        restored = restoreProgress(previous, baseline, imported);
+      } catch {
+        // Storage may be unavailable or the saved progress record may be unreadable.
+      }
+
+      const first = imported.find(item => item.isLesson) ?? imported[0];
+      const position = restored.position ?? { id: first.id, tab: "lesson" as const };
+      const data = {
+        ...restored,
+        position,
+        viewed: position.tab === "lesson" && !restored.viewed.includes(position.id)
+          ? [...restored.viewed, position.id] : restored.viewed,
+      };
+      progressRef.current = { data, storageKey, dirty: true };
+      setStorageWarning("");
+
+      setReportOpen(false);
+      setMobileNav(false);
+      setArchive({ ...archive, sources });
+      setExploring(false);
+      setUnits(imported);
+      setShowHome(false);
+      window.history.replaceState({ ...window.history.state, filePeekArchive: id }, "");
+      setSavedProgress(data);
+      setSearch("");
+      saveProgress();
+      window.scrollTo({ top: 0 });
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not open the document reader.");
+    } finally {
+      importing.current = false;
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -326,20 +358,24 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
         onChange={event => void importFile(event.target.files?.[0])} />
       <header className="viewer-header">
         <div className="viewer-home-nav">
-          {!showHome && unit && <button type="button" className="icon-btn" onClick={goHome}
+          {!showHome && listing && <button type="button" className="icon-btn" onClick={goHome}
             disabled={busy} aria-label="Back to saved archives"><ArrowLeftIcon size={21} /></button>}
           <button type="button" className="brand viewer-brand-button" onClick={goHome} disabled={busy}>
             <Image className="brand-mark" src="/file-peek-icon.png" width={44} height={44} alt="" />File Peek
           </button>
         </div>
-        {!showHome && unit && <div className="progress-actions">
-          <Button variant="secondary" disabled={busy || results.length === 0}
-            onClick={() => { saveProgress(); setReportOpen(true); }}>Export progress</Button>
+        {!showHome && listing && <div className="progress-actions">
+          <Button variant="secondary" disabled={busy || (exploring && !listing.entries.some(canRead))}
+            onClick={() => exploring ? void openReader() : setExploring(true)}>{exploring ? "Document reader" : "All files"}</Button>
+          <Button variant="secondary" disabled={busy || exploring || results.length === 0}
+            onClick={event => { exportTrigger.current = event.currentTarget; saveProgress(); setReportOpen(true); }}>Export progress</Button>
           <Button variant="secondary" disabled={busy} icon={<UploadSimpleIcon size={17} />}
           onClick={() => input.current?.click()}>Open ZIP</Button></div>}
       </header>
 
-      {restoring ? <main className="upload-page" role="status"><SpinnerIcon size={32} /> Loading saved archives</main> : showHome || !unit ? (
+      {restoring ? <main className="upload-page" role="status"><SpinnerIcon size={32} /> Loading saved archives</main> : !showHome && exploring && listing ? (
+        <><ArchiveExplorer key={archive.id || archive.name} {...listing} />{archiveWarning && <p role="status">{archiveWarning}</p>}</>
+      ) : showHome || !unit ? (
         <main className="upload-page">
           <section className="upload-card">
             <div className="upload-mark"><FileZipIcon size={30} /></div>
@@ -367,8 +403,8 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
           </section>
           <section className="zip-rules">
             <h2>Prepare your ZIP</h2>
-            <p>Use an unencrypted ZIP with at least one Markdown, TXT, or CSV file. Ordinary folders appear in the file tree. A folder with <code>outline.md</code> can also group a lesson, quiz, and answer guide.</p>
-            <Link href="/zip-rules/">See ZIP structures, filenames, and limits</Link>
+            <p>Open a ZIP to browse its entries. The document reader supports unencrypted Markdown, TXT and CSV. Ordinary folders appear in the file tree. A folder with <code>outline.md</code> can also group a lesson, quiz, and answer guide.</p>
+            <Link href="/zip-rules/">How to use File Peek and ZIP rules</Link>
           </section>
         </main>
       ) : (
@@ -376,7 +412,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
           <aside className={mobileNav ? "viewer-sidebar viewer-sidebar-open" : "viewer-sidebar"}>
             <button className="icon-btn close-viewer-menu" onClick={() => setMobileNav(false)} aria-label="Close contents"><XIcon size={20} /></button>
             <h2>{archive.name}</h2>
-            {archive.id && <p className="muted" title={archive.id}>Archive ID · {archive.id.slice(0, 12)}</p>}
+            {archive.id && <p className="muted" title={archive.id}>Archive ID � {archive.id.slice(0, 12)}</p>}
             {savedArchives.length > 0 && <label className="saved-archives">
               Saved archives
               <select value={savedArchives.some(entry => entry.id === archive.id) ? archive.id : ""}
@@ -387,7 +423,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
                 </option>)}
               </select>
             </label>}
-            {archive.sources.length > 0 && <p className="muted">Progress CSV · {archive.sources.join(", ")}</p>}
+            {archive.sources.length > 0 && <p className="muted">Progress CSV � {archive.sources.join(", ")}</p>}
             <label className="viewer-search"><MagnifyingGlassIcon size={17} />
               <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search files and topics" aria-label="Search files and topics" />
             </label>
@@ -417,7 +453,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
                 <ul>{contents.map(heading => <li key={heading.id}><a href={"#" + heading.id}>{heading.title}</a></li>)}</ul>
               </details>}
               {/\.csv$/i.test(unit.id) ? <CsvPreview text={unit.outline} /> : unit.plainText ? <pre className="text-preview">{unit.outline || "This file is empty."}</pre> :
-                <Markdown text={unit.outline || "This file is empty."} path={unit.id} openDocument={openDocument} />}
+                <Markdown conceptStatus={id => unit.concepts.some(concept => concept.id === id) ? completed.includes(conceptKey(unit, id)) : undefined} text={unit.outline || "This file is empty."} path={unit.id} openDocument={openDocument} />}
               {unit.concepts.length > 0 && <section className="concept-checklist">
                 <h2>Lesson checklist</h2>
                 {unit.concepts.map(concept => {
@@ -461,7 +497,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
         </div>
       )}
 
-      {reportOpen && <ProgressReport archive={archive.name} results={results} onClose={() => setReportOpen(false)} />}
+      {reportOpen && <ProgressReport archive={archive.name} results={results} onClose={() => { setReportOpen(false); requestAnimationFrame(() => exportTrigger.current?.focus()); }} />}
       {dragging && <div className="drop-overlay" aria-hidden="true"><div className="drop-card"><FileZipIcon size={32} />Drop one ZIP to open it</div></div>}
       {busy && <div className="viewer-status" role="status"><SpinnerIcon size={32} /> Reading ZIP</div>}
       {error && <div className="toast" role="alert"><span>{error}</span>
@@ -469,14 +505,3 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-

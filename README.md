@@ -48,7 +48,7 @@ MyArchive/
   Progress.csv
 ```
 
-- Markdown (`.md`, `.markdown`), TXT, and CSV files are supported. TXT is shown as text and CSV opens in a paginated table. Other formats are skipped.
+- Markdown (`.md`, `.markdown`), TXT, and CSV files are supported. TXT is shown as text and CSV opens in a paginated table. All files and empty folders are listed. Other file types show metadata. The explorer indexes the ZIP in a worker and extracts selected text on demand. Choose Document reader for formatted documents, lessons and progress.
 - Any folder may contain an `outline.md` lesson. Put optional `quiz.md`, `answer-guide.md`, and `interview.md` next to it. Use numbered prompts such as `1. Explain the difference between an element and a tag.`
 - Use relative links between previewable files. Markdown supports headings, basic lists and tables, fenced code, and links. HTML remains text, and image references show their alternative text.
 - Use Store or Deflate compression. Limits are 40 MiB compressed, 2,000 entries, 500 previewable files, 512 KiB per preview file, and 8 MiB of preview data in total.
@@ -57,7 +57,7 @@ MyArchive/
 
 The viewer stores an exact copy of each uploaded ZIP in IndexedDB. Its SHA-256 ID comes from the ZIP bytes, so uploading the same file under a different name reuses the same archive. Different ZIP files can have the same filename and still keep separate progress.
 
-The home page lists **Saved archives** and has an **Add ZIP** button. Click the File Peek name or the back arrow in the viewer to return home. Selecting an archive resumes its last lesson or quiz tab. Refreshing an open viewer restores its archive when it was saved. Visiting `/learn/` directly opens the most recently used ZIP. Progress and quiz drafts are stored in localStorage under the archive ID. Earlier progress is picked up the first time you upload a ZIP you used in the previous version.
+The home page lists **Saved archives** and has an **Add ZIP** button. Click the File Peek name or the back arrow in the viewer to return home. Opening Document reader restores the last lesson or quiz tab. Refreshing an open viewer restores its archive when it was saved. Visiting `/learn/` directly opens the most recently used ZIP. Progress and quiz drafts are stored in localStorage under the archive ID. Earlier progress is picked up the first time you upload a ZIP you used in the previous version.
 
 Storage is specific to the current browser profile and site address, including its port. Clearing site data removes the local copies and progress. The browser may reject storage when it is unavailable or full.
 
@@ -87,3 +87,12 @@ If an older dev server reports a missing Phosphor package, stop that server and 
 | `src/lib/curriculum.ts` | Document grouping and quiz parsing |
 | `src/lib/progress.ts` | CSV imports, browser progress shape, and report data |
 | `src/app/globals.css` | Responsive styles and palette |
+
+## Using the archive explorer
+
+1. Drop a ZIP or select a saved archive. Search by filename, extension or path.
+2. Select a file to preview or download it. Expand a folder and choose **Select folder**, then **Download folder ZIP** to export its contents.
+3. Use **Document reader** for lessons, saved quiz answers, formatted Markdown and CSV tables. Use **Export progress** for PDF and CSV reports.
+4. Open **How to use File Peek and ZIP rules** on the home page for supported formats and limits.
+
+Explorer text previews are limited to 512 KiB. Image, video and Windows executable metadata previews are limited to 16 MiB. File downloads and folder exports support up to 40 MiB expanded. Encrypted files can be listed but cannot be extracted.

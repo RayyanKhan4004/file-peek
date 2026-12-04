@@ -38,7 +38,8 @@ async function inflate(packed: Uint8Array<ArrayBuffer>, limit: number) {
   return output.subarray(0, length);
 }
 
-export async function readArchive(file: File): Promise<ArchiveDocument[]> {
+export type IndexedEntry = { path: string; size: number; start: number; packedSize: number; method: number; locked: boolean };
+export async function indexArchive(file: File): Promise<IndexedEntry[]> {
   if (!file.name.toLowerCase().endsWith(".zip")) throw new Error("Choose a .zip file.");
   if (file.size > archiveLimits.upload) throw new Error("ZIP files must be 40 MiB or smaller.");
 
@@ -63,9 +64,9 @@ export async function readArchive(file: File): Promise<ArchiveDocument[]> {
   let cursor = u32(end + 16);
   if (cursor + u32(end + 12) !== end) throw new Error(invalidZip);
 
-  const documents: ArchiveDocument[] = [];
+  const entries: IndexedEntry[] = [];
   const paths = new Set<string>();
-  let total = 0;
+
   for (let index = 0; index < count; index++) {
     if (cursor + 46 > end || u32(cursor) !== 0x02014b50) throw new Error(invalidZip);
     const flags = u16(cursor + 8);
@@ -80,19 +81,10 @@ export async function readArchive(file: File): Promise<ArchiveDocument[]> {
 
     const pathBytes = bytes.subarray(nameStart, nameStart + nameLength);
     const path = decoder.decode(pathBytes);
-    if (!/\.(md|markdown|txt|csv)$/i.test(path) || path.split("/").includes("__MACOSX")) continue;
+    const normalized = path.replace(/\/$/, "");
     if (path.length > 512 || /[\\:\u0000-\u001f]/.test(path) ||
-        path.split("/").some(part => !part || part === ".." || part === ".")) {
-      throw new Error("A document has an invalid archive path.");
-    }
-    if (paths.has(path)) throw new Error("The ZIP contains duplicate document paths.");
-    if (documents.length >= archiveLimits.previews || size > archiveLimits.entry ||
-        total + size > archiveLimits.total) {
-      throw new Error("This ZIP exceeds the preview limits. Use fewer or smaller documents.");
-    }
-    if ((flags & 1) || (method !== 0 && method !== 8)) {
-      throw new Error("Use an unencrypted ZIP with standard Store or Deflate compression.");
-    }
+        normalized.split("/").some(part => !part || part === ".." || part === ".")) throw new Error("Invalid archive path.");
+    if (paths.has(path)) throw new Error("Duplicate archive path.");
     const directoryStart = u32(end + 16);
     if (local + 30 > directoryStart || u32(local) !== 0x04034b50 ||
         u16(local + 6) !== flags || u16(local + 8) !== method ||
@@ -103,14 +95,45 @@ export async function readArchive(file: File): Promise<ArchiveDocument[]> {
       throw new Error(invalidZip);
     }
 
-    const packed = bytes.slice(start, start + packedSize);
-    const raw = method === 0 ? packed : await inflate(packed, size);
-    if (raw.length !== size) throw new Error(invalidZip);
-    total += raw.length;
     paths.add(path);
-    documents.push({ path, text: decoder.decode(raw).replace(/\r\n?/g, "\n") });
+    entries.push({ path, size, start, packedSize, method, locked: Boolean(flags & 1) });
   }
   if (cursor !== end) throw new Error(invalidZip);
-  if (!documents.length) throw new Error("Add at least one Markdown, TXT or CSV file to the ZIP.");
+  return entries;
+}
+
+export function canRead(entry: IndexedEntry) {
+  return !entry.locked && [0, 8].includes(entry.method) && entry.size <= archiveLimits.entry &&
+    /\.(md|markdown|txt|csv)$/i.test(entry.path);
+}
+
+export async function readTextEntry(file: File, entry: IndexedEntry) {
+  if (!canRead(entry)) throw new Error("Text preview unavailable.");
+  const raw = await readEntryBytes(file, entry, archiveLimits.entry);
+  return new TextDecoder().decode(raw).replace(/\r\n?/g, "\n");
+}
+
+export async function readEntryBytes(file: File, entry: IndexedEntry, limit: number) {
+  if (entry.locked) throw new Error("Password-protected entry.");
+  if (![0, 8].includes(entry.method)) throw new Error("Unsupported compression method.");
+  if (entry.size > limit) throw new Error("This file exceeds the size limit.");
+  if (entry.method === 0 && entry.packedSize !== entry.size) throw new Error(invalidZip);
+  const packed = new Uint8Array(await file.slice(entry.start, entry.start + entry.packedSize).arrayBuffer());
+  const raw = entry.method === 0 ? packed : await inflate(packed, entry.size);
+  if (raw.length !== entry.size) throw new Error(invalidZip);
+  return raw;
+}
+
+export async function readArchive(file: File, entries: IndexedEntry[]): Promise<ArchiveDocument[]> {
+  const documents: ArchiveDocument[] = [];
+  let total = 0;
+  for (const entry of entries.filter(canRead)) {
+    if (entry.path.split("/").includes("__MACOSX")) continue;
+    total += entry.size;
+    if (total > archiveLimits.total || documents.length >= archiveLimits.previews)
+      throw new Error("This archive exceeds the document reader limits.");
+    documents.push({ path: entry.path, text: await readTextEntry(file, entry) });
+  }
+  if (!documents.length) throw new Error("No readable documents in this archive.");
   return documents;
 }

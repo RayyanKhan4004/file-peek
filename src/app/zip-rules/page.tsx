@@ -7,9 +7,19 @@ export const metadata: Metadata = { title: "ZIP rules" };
 export default function ZipRules() {
   return <main className="information-page">
     <Link href="/">Back to File Peek</Link>
-    <h1>ZIP rules</h1>
+    <h1>How to use File Peek</h1>
+    <ol>
+      <li>Choose Add ZIP or drop a ZIP on the home page. Select a saved archive to reopen it.</li>
+      <li>Expand folders or search by filename, extension or part of a path. Select a result to preview it.</li>
+      <li>Use Download file for one entry. To export a folder, expand it, select the folder, then choose Download folder ZIP. Paths inside the selected folder and its empty subfolders are preserved.</li>
+      <li>Choose Document reader for formatted Markdown, paginated CSV, quizzes and progress reports. A returning learner can resume their saved tab here. Choose All files to return to the explorer.</li>
+      <li>Use Export progress in the reader to preview a PDF or download a CSV. Use the File Peek name to return home.</li>
+    </ol>
+    <h2>Preview and download rules</h2>
+    <p>Text, code and JSON previews support up to 512 KiB. Code and HTML display as text. PNG, JPEG, GIF, WebP, MP4, WebM and Windows executable metadata previews support up to 16 MiB per file. Video playback depends on the browser codec. Image controls switch between fit and actual size and browse images in the same folder.</p>
+    <p>Downloads support unencrypted Store and Deflate entries up to 40 MiB expanded per file or folder export. A folder containing a locked or unreadable file cannot be exported in full. Executables show header details only. Unknown formats show file details and a download action.</p>
     <h2>Browse files and folders</h2>
-    <p>Put at least one supported UTF-8 document in a single, unencrypted <code>.zip</code> file. Use Store or Deflate compression. You can place files at the root or organize them in folders. If every supported file is inside one shared outer folder, File Peek removes that folder from the displayed paths.</p>
+    <p>Open a ZIP to see its full folder tree, including empty folders. Select a file to see its path and size. For formatted Markdown, CSV tables and lessons, choose Document reader. That reader supports unencrypted UTF-8 documents using Store or Deflate compression.</p>
     <pre><code>{"Project.zip\n  README.md\n  notes/\n    meeting.txt\n    inventory.csv"}</code></pre>
     <div className="table-scroll"><table>
       <thead><tr><th scope="col">File type</th><th scope="col">What File Peek shows</th></tr></thead>
@@ -17,7 +27,7 @@ export default function ZipRules() {
         <tr><td><code>.md</code>, <code>.markdown</code></td><td>Formatted headings, lists, tables, code blocks, and links. Image references show their alternative text.</td></tr>
         <tr><td><code>.txt</code></td><td>Plain text with line breaks preserved.</td></tr>
         <tr><td><code>.csv</code></td><td>A paginated table. Use the first row for column names.</td></tr>
-        <tr><td>Other formats</td><td>Skipped when browsing. The saved ZIP still contains the original files.</td></tr>
+        <tr><td>Other formats</td><td>Listed with their path and size.</td></tr>
       </tbody>
     </table></div>
     <h2>Group documents into a lesson</h2>
@@ -42,7 +52,7 @@ export default function ZipRules() {
     <h2>Archive limits</h2>
     <ul>
       <li>{archiveLimits.upload / 1024 ** 2} MiB per ZIP and {archiveLimits.entries.toLocaleString("en-US")} total entries.</li>
-      <li>{archiveLimits.previews} previewable files, {archiveLimits.entry / 1024} KiB per file, and {archiveLimits.total / 1024 ** 2} MiB of uncompressed preview content in total.</li>
+      <li>Document reader limits: {archiveLimits.previews} previewable files, {archiveLimits.entry / 1024} KiB per file, and {archiveLimits.total / 1024 ** 2} MiB of uncompressed preview content in total.</li>
       <li>Use unique relative paths with forward slashes. Avoid drive letters, absolute paths, and parent-directory segments.</li>
     </ul>
   </main>;
