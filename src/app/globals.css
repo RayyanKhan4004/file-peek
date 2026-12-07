@@ -124,8 +124,36 @@ th { background: var(--mint); }
 .archive-library-entry strong, .archive-library-entry small { display: block; overflow-wrap: anywhere; }
 .archive-library-entry small { color: var(--muted); }
 
-.archive-explorer { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 2rem; padding: 2rem; overflow-wrap: anywhere; }
-.archive-explorer ul { list-style: none; padding-left: 1rem; }
-.archive-explorer button, .archive-explorer summary { cursor: pointer; padding: .35rem; }
-.archive-explorer button { background: transparent; border: 0; color: inherit; text-align: left; }
-@media (max-width: 700px) { .archive-explorer { grid-template-columns: 1fr; padding: 1rem; } }
+.archive-explorer .viewer-reader { min-width: 0; }
+.explorer-sidebar-header h2 { display: flex; align-items: center; gap: .65rem; }
+.explorer-sidebar-header svg, .explorer-row svg, .explorer-empty svg { flex: none; color: #207873; }
+.archive-explorer .viewer-sidebar summary svg { transform: none; }
+.explorer-files > p { margin: .5rem; color: var(--muted); }
+.explorer-tree { list-style: none; margin: 0; padding: 0; }
+.explorer-tree .explorer-tree { margin-left: .65rem; padding-left: .5rem; border-left: 1px solid var(--border); }
+.explorer-tree summary, .explorer-row { padding: .5rem; border-radius: .45rem; font-size: .9rem; }
+.explorer-tree summary svg { margin: 0 .4rem 0 .3rem; vertical-align: text-bottom; }
+.explorer-row {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.explorer-row:hover, .explorer-tree summary:hover { background: #f2f8f7; }
+.explorer-row[aria-current="true"] { background: #dff2ef; color: #155953; font-weight: 650; }
+.explorer-folder-action { width: auto; margin-left: .65rem; color: var(--muted); }
+.explorer-inspector { min-height: 22rem; }
+.explorer-inspector-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.explorer-preview { min-width: 0; margin-top: 1.5rem; }
+.explorer-preview article { white-space: pre-wrap; }
+.explorer-empty { display: grid; place-content: center; justify-items: center; min-height: 18rem; text-align: center; color: var(--muted); }
+.explorer-alert { color: #8c2626; }
+.explorer-preview .text-preview { max-height: 65vh; font: .875rem/1.65 Consolas, "Courier New", monospace; }
+.explorer-pdf { display: block; width: 100%; height: 70dvh; border: 1px solid var(--border); border-radius: .5rem; }
+.explorer-audio { width: 100%; }
+.explorer-preview .progress-actions button { padding: .35rem .65rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--paper); color: var(--ink); }

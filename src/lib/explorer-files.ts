@@ -1,14 +1,43 @@
-import { archiveLimits, readEntryBytes, type IndexedEntry } from "./archive";
+import { archiveLimits, indexArchive, readEntryBytes, type IndexedEntry } from "./archive";
 
 export const mediaLimit = 16 * 1024 ** 2;
+export const docxType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const formats: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-  mp4: "video/mp4", webm: "video/webm", exe: "application/vnd.microsoft.portable-executable",
+  avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon", svg: "image/svg+xml",
+  mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg",
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac",
+  pdf: "application/pdf", docx: docxType, exe: "application/vnd.microsoft.portable-executable",
 };
 export function previewType(path: string) {
-  const ext = path.split(".").pop()?.toLowerCase() ?? "";
+  const ext = /\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "";
   if (/^(txt|md|markdown|csv|json|js|jsx|ts|tsx|html|css|xml|yaml|yml|py|java|c|cpp|h|rs|go|sh|sql|toml|ini|log)$/.test(ext)) return "text/plain";
-  return formats[ext] ?? "";
+  return Object.hasOwn(formats, ext) ? formats[ext] : "";
+}
+
+export function decodePreviewText(bytes: Uint8Array) {
+  try {
+    const encoding = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le"
+      : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "utf-8";
+    const text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
+    return /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text) ? null : text;
+  } catch {
+    return null;
+  }
+}
+
+export async function readDocx(bytes: Uint8Array<ArrayBuffer>) {
+  const file = new File([bytes], "document.docx");
+  const entries = await indexArchive(file);
+  const document = entries.find(entry => entry.path === "word/document.xml");
+  if (!document) throw new Error("This Word file does not contain a readable document.");
+  const xml = new TextDecoder().decode(await readEntryBytes(file, document, 2 * 1024 ** 2));
+  const parsed = new DOMParser().parseFromString(xml, "application/xml");
+  if (parsed.querySelector("parsererror")) throw new Error("This Word document could not be read.");
+  const namespace = parsed.documentElement.namespaceURI;
+  if (!namespace) throw new Error("This Word document could not be read.");
+  return Array.from(parsed.getElementsByTagNameNS(namespace, "p"), paragraph =>
+    Array.from(paragraph.getElementsByTagNameNS(namespace, "t"), run => run.textContent).join(""));
 }
 
 export function executableInfo(bytes: Uint8Array) {

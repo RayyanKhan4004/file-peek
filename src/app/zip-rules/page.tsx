@@ -16,7 +16,8 @@ export default function ZipRules() {
       <li>Use Export progress in the reader to preview a PDF or download a CSV. Use the File Peek name to return home.</li>
     </ol>
     <h2>Preview and download rules</h2>
-    <p>Text, code and JSON previews support up to 512 KiB. Code and HTML display as text. PNG, JPEG, GIF, WebP, MP4, WebM and Windows executable metadata previews support up to 16 MiB per file. Video playback depends on the browser codec. Image controls switch between fit and actual size and browse images in the same folder.</p>
+    <p>All files opens Markdown in Preview mode. Choose Source to read the original text. CSV opens as a table. Text and code previews support up to 512 KiB, and HTML displays as text.</p>
+    <p>PDF, DOCX, supported images, audio, video and Windows executable metadata previews support files up to 16 MiB. PDF and media display depend on browser support. DOCX shows document text. Use Download file for the original layout or when an inline preview is unavailable.</p>
     <p>Downloads support unencrypted Store and Deflate entries up to 40 MiB expanded per file or folder export. A folder containing a locked or unreadable file cannot be exported in full. Executables show header details only. Unknown formats show file details and a download action.</p>
     <h2>Browse files and folders</h2>
     <p>Open a ZIP to see its full folder tree, including empty folders. Select a file to see its path and size. For formatted Markdown, CSV tables and lessons, choose Document reader. That reader supports unencrypted UTF-8 documents using Store or Deflate compression.</p>

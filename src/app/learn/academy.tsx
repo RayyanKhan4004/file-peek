@@ -412,7 +412,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
           <aside className={mobileNav ? "viewer-sidebar viewer-sidebar-open" : "viewer-sidebar"}>
             <button className="icon-btn close-viewer-menu" onClick={() => setMobileNav(false)} aria-label="Close contents"><XIcon size={20} /></button>
             <h2>{archive.name}</h2>
-            {archive.id && <p className="muted" title={archive.id}>Archive ID � {archive.id.slice(0, 12)}</p>}
+            {archive.id && <p className="muted" title={archive.id}>Archive ID ({archive.id.slice(0, 12)})</p>}
             {savedArchives.length > 0 && <label className="saved-archives">
               Saved archives
               <select value={savedArchives.some(entry => entry.id === archive.id) ? archive.id : ""}
@@ -423,7 +423,7 @@ export default function Academy({ startAtHome = false }: { startAtHome?: boolean
                 </option>)}
               </select>
             </label>}
-            {archive.sources.length > 0 && <p className="muted">Progress CSV � {archive.sources.join(", ")}</p>}
+            {archive.sources.length > 0 && <p className="muted">Progress from {archive.sources.join(", ")}</p>}
             <label className="viewer-search"><MagnifyingGlassIcon size={17} />
               <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search files and topics" aria-label="Search files and topics" />
             </label>

@@ -1,7 +1,14 @@
 import { useMemo, useState } from "react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/DownloadSimple";
+import { FileIcon } from "@phosphor-icons/react/File";
+import { FileZipIcon } from "@phosphor-icons/react/FileZip";
+import { FolderIcon } from "@phosphor-icons/react/Folder";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
+import { XIcon } from "@phosphor-icons/react/X";
 import { archiveLimits, readEntryBytes, type IndexedEntry } from "@/lib/archive";
 import { EntryPreview } from "./entry-preview";
 import { folderZip, previewType } from "@/lib/explorer-files";
+import { Button } from "./ui/button";
 
 type Folder = { folders: Map<string, Folder>; files: IndexedEntry[] };
 function folder(): Folder { return { folders: new Map(), files: [] }; }
@@ -21,12 +28,26 @@ function tree(entries: IndexedEntry[]) {
   return root;
 }
 
-function Branch({ node, prefix, select }: { node: Folder; prefix: string; select: (path: string) => void }) {
-  return <ul>{Array.from(node.folders, ([name, child]) => <li key={name + "/"}>
-    <details><summary>{name}</summary><button onClick={() => select(prefix+name+"/")}>Select folder {name}</button>
-      <Branch node={child} prefix={prefix+name+"/"} select={select} /></details></li>)}
-    {node.files.map(entry => <li key={entry.path}><button type="button" onClick={() => select(entry.path)}>
-      {entry.path.split("/").pop()}{entry.locked && " (locked)"}</button></li>)}</ul>;
+function Branch({ node, prefix, path, select }: { node: Folder; prefix: string; path: string; select: (path: string) => void }) {
+  return <ul className="explorer-tree">
+    {Array.from(node.folders, ([name, child]) => {
+      const folderPath = prefix + name + "/";
+      return <li key={folderPath}>
+        <details>
+          <summary><FolderIcon size={17} aria-hidden="true" />{name}</summary>
+          <button className="explorer-row explorer-folder-action" type="button" aria-current={path === folderPath ? "true" : undefined}
+            aria-label={`Select folder ${name}`} onClick={() => select(folderPath)}>Select this folder</button>
+          <Branch node={child} prefix={folderPath} path={path} select={select} />
+        </details>
+      </li>;
+    })}
+    {node.files.map(entry => <li key={entry.path}>
+      <button className="explorer-row" type="button" aria-current={path === entry.path ? "true" : undefined} onClick={() => select(entry.path)}>
+        <FileIcon size={17} aria-hidden="true" />
+        <span>{entry.path.split("/").pop()}{entry.locked && " (locked)"}</span>
+      </button>
+    </li>)}
+  </ul>;
 }
 
 export function ArchiveExplorer({ file, entries }: { file: File; entries: IndexedEntry[] }) {
@@ -35,7 +56,13 @@ export function ArchiveExplorer({ file, entries }: { file: File; entries: Indexe
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  function select(next: string) { setError(""); setPath(next); }
+  const [mobileNav, setMobileNav] = useState(false);
+  function select(next: string) { setError(""); setPath(next); setMobileNav(false); }
+  function openDocument(next: string) {
+    if (!entries.some(item => item.path === next)) return false;
+    select(next);
+    return true;
+  }
   const entry = entries.find(item => item.path === path);
   const directory = path.endsWith("/");
   const parent = path.slice(0,path.lastIndexOf("/")+1);
@@ -55,14 +82,44 @@ export function ArchiveExplorer({ file, entries }: { file: File; entries: Indexe
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Download failed."); }
     finally { setBusy(false); }
   }
-  return <main className="archive-explorer"><nav aria-label="Archive files"><h1>{file.name}</h1>
-    <label>Search archive <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Filename or path"/></label>
-    {query.trim() ? matches.length ? <ul>{matches.map(item=><li key={item.path}><button onClick={()=>select(item.path)}>{item.path}</button></li>)}</ul> : <p>No matching files.</p>
-      : entries.length ? <Branch node={root} prefix="" select={select}/> : <p>This ZIP is empty.</p>}</nav>
-    <section aria-label="Selection">{path ? <><h2>{path}</h2>
-      {entry && !directory && <p>{entry.size.toLocaleString()} bytes</p>}
-      <button disabled={busy || entry?.locked} onClick={()=>void download()}>{busy ? "Preparing download" : directory ? "Download folder ZIP" : "Download file"}</button>
-      {error && <p role="alert">{error}</p>}
-      {entry && !directory && <EntryPreview key={path} file={file} entry={entry} images={images} select={select}/>}</> :
-      <p>Select a file or folder.</p>}</section></main>;
+  const parts = (directory ? path.slice(0, -1) : path).split("/");
+  const name = parts.pop();
+  const location = parts.join(" / ");
+  return <div className="viewer-shell archive-explorer">
+    <aside className={mobileNav ? "viewer-sidebar viewer-sidebar-open" : "viewer-sidebar"} id="archive-files">
+      <button type="button" className="icon-btn close-viewer-menu" onClick={() => setMobileNav(false)} aria-label="Close contents"><XIcon size={20} /></button>
+      <div className="explorer-sidebar-header">
+        <h2><FileZipIcon size={22} aria-hidden="true" /><span>{file.name}</span></h2>
+        <label className="viewer-search">
+          <MagnifyingGlassIcon size={18} aria-hidden="true" />
+          <input aria-label="Search archive" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search files and folders" />
+        </label>
+      </div>
+      <nav className="explorer-files" aria-label="Archive files">
+        {query.trim() ? matches.length ? <ul className="explorer-tree">{matches.map(item => <li key={item.path}>
+          <button className="explorer-row" type="button" aria-current={path === item.path ? "true" : undefined} onClick={() => select(item.path)}>{item.path}</button>
+        </li>)}</ul> : <p>No matching files.</p>
+          : entries.length ? <Branch node={root} prefix="" path={path} select={select} /> : <p>This ZIP is empty.</p>}
+      </nav>
+    </aside>
+    <main className="viewer-reader" aria-label="File preview">
+      <Button type="button" className="open-viewer-menu" variant="secondary" aria-expanded={mobileNav}
+        aria-controls="archive-files" onClick={() => setMobileNav(true)}>Browse files</Button>
+      {path ? <>
+        {location && <p className="file-path">{location}</p>}
+        <h1>{name}</h1>
+        <div className="explorer-inspector-actions">
+          {entry && !directory && <span className="muted">{entry.size.toLocaleString()} bytes</span>}
+          <Button type="button" variant="secondary" disabled={entry?.locked} loading={busy}
+            icon={<DownloadSimpleIcon size={18} aria-hidden="true" />} onClick={() => void download()}>
+            {busy ? "Preparing download" : directory ? "Download folder ZIP" : "Download file"}
+          </Button>
+        </div>
+        {error && <p className="explorer-alert" role="alert">{error}</p>}
+        {entry && !directory && <div className="explorer-preview">
+          <EntryPreview key={path} file={file} entry={entry} images={images} select={select} openDocument={openDocument} />
+        </div>}
+      </> : <div className="explorer-empty"><FileIcon size={32} aria-hidden="true" /><p>Select a file or folder.</p></div>}
+    </main>
+  </div>;
 }
