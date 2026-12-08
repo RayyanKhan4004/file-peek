@@ -15,7 +15,10 @@ export function parseCsv(text: string): string[][] {
       } else {
         field += character;
       }
-    } else if (!quoted && (character === "," || character === "\n" || character === "\r")) {
+    } else if (
+      !quoted &&
+      (character === "," || character === "\n" || character === "\r")
+    ) {
       row.push(field);
       field = "";
       if (character !== ",") {
@@ -34,6 +37,9 @@ export function parseCsv(text: string): string[][] {
 }
 
 export function writeCsv(rows: string[][]) {
-  return rows.map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",")).join("\r\n");
+  return rows
+    .map((row) =>
+      row.map((value) => '"' + value.replaceAll('"', '""') + '"').join(","),
+    )
+    .join("\r\n");
 }
-

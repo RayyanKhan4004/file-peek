@@ -12,7 +12,13 @@ type FileTreeProps = {
   onSelect: (id: string) => void;
 };
 
-export function FileTree({ files, selected, completed, searching, onSelect }: FileTreeProps) {
+export function FileTree({
+  files,
+  selected,
+  completed,
+  searching,
+  onSelect,
+}: FileTreeProps) {
   const root: Folder = { name: "", files: [], children: new Map() };
 
   for (const file of files) {
@@ -31,25 +37,46 @@ export function FileTree({ files, selected, completed, searching, onSelect }: Fi
   }
 
   function renderFolder(folder: Folder, prefix = ""): React.ReactNode {
-    return <>
-      {folder.files.map(file => (
-        <button key={file.id} className={file.id === selected ? "file-link active" : "file-link"}
-          aria-current={file.id === selected ? "page" : undefined} onClick={() => onSelect(file.id)}>
-          {completed.includes(file.id) ? <CheckIcon size={15} /> : <BookOpenIcon size={15} />}
-          {file.title}
-        </button>
-      ))}
-      {Array.from(folder.children, ([part, child]) => {
-        const path = prefix + part + "/";
-        return <details key={path} open={searching || selected.startsWith(path)}>
-          <summary><CaretDownIcon size={14} />{child.name}</summary>
-          <div className="folder-children">{renderFolder(child, path)}</div>
-        </details>;
-      })}
-    </>;
+    return (
+      <>
+        {folder.files.map((file) => (
+          <button
+            key={file.id}
+            className={file.id === selected ? "file-link active" : "file-link"}
+            aria-current={file.id === selected ? "page" : undefined}
+            onClick={() => onSelect(file.id)}
+          >
+            {completed.includes(file.id) ? (
+              <CheckIcon size={15} />
+            ) : (
+              <BookOpenIcon size={15} />
+            )}
+            {file.title}
+          </button>
+        ))}
+        {Array.from(folder.children, ([part, child]) => {
+          const path = prefix + part + "/";
+          return (
+            <details key={path} open={searching || selected.startsWith(path)}>
+              <summary>
+                <CaretDownIcon size={14} />
+                {child.name}
+              </summary>
+              <div className="folder-children">{renderFolder(child, path)}</div>
+            </details>
+          );
+        })}
+      </>
+    );
   }
 
-  return <nav aria-label="Archive files">{files.length ? renderFolder(root) :
-    <p className="muted">No matching files.</p>}</nav>;
+  return (
+    <nav aria-label="Archive files">
+      {files.length ? (
+        renderFolder(root)
+      ) : (
+        <p className="muted">No matching files.</p>
+      )}
+    </nav>
+  );
 }
-

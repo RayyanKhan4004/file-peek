@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write src next.config.ts package.json tsconfig.json",
+    "format:check": "prettier --check src next.config.ts package.json tsconfig.json"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
@@ -19,6 +21,7 @@
     "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "prettier": "3.10.2",
     "typescript": "^5.8.0"
   },
   "engines": {
