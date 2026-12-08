@@ -13,6 +13,22 @@ export type ArchiveDocument = {
 
 const invalidZip = "This ZIP is damaged or uses an unsupported ZIP format.";
 
+const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit++) {
+    value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+  }
+  return value;
+});
+
+function crc32(bytes: Uint8Array) {
+  let checksum = 0xffffffff;
+  for (const byte of bytes) {
+    checksum = (checksum >>> 8) ^ crcTable[(checksum ^ byte) & 0xff];
+  }
+  return (checksum ^ 0xffffffff) >>> 0;
+}
+
 async function inflate(packed: Uint8Array<ArrayBuffer>, limit: number) {
   const reader = new Blob([packed])
     .stream()
@@ -50,6 +66,7 @@ export type IndexedEntry = {
   size: number;
   start: number;
   packedSize: number;
+  checksum: number;
   method: number;
   locked: boolean;
 };
@@ -110,6 +127,7 @@ export async function indexArchive(file: File): Promise<IndexedEntry[]> {
       throw new Error(invalidZip);
     const flags = u16(cursor + 8);
     const method = u16(cursor + 10);
+    const checksum = u32(cursor + 16);
     const packedSize = u32(cursor + 20);
     const size = u32(cursor + 24);
     const nameLength = u16(cursor + 28);
@@ -150,7 +168,9 @@ export async function indexArchive(file: File): Promise<IndexedEntry[]> {
       throw new Error(invalidZip);
     if (
       !(flags & 8) &&
-      (u32(local + 18) !== packedSize || u32(local + 22) !== size)
+      (u32(local + 14) !== checksum ||
+        u32(local + 18) !== packedSize ||
+        u32(local + 22) !== size)
     ) {
       throw new Error(invalidZip);
     }
@@ -168,6 +188,7 @@ export async function indexArchive(file: File): Promise<IndexedEntry[]> {
       size,
       start,
       packedSize,
+      checksum,
       method,
       locked: Boolean(flags & 1),
     });
@@ -222,6 +243,9 @@ export async function readEntryBytes(
       ? packed
       : await inflate(packed, Math.min(limit, entry.size));
   if (raw.length !== entry.size) throw new Error(invalidZip);
+  if (crc32(raw) !== entry.checksum) {
+    throw new Error("This ZIP entry failed its integrity check.");
+  }
   return raw;
 }
 

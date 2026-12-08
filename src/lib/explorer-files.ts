@@ -137,7 +137,26 @@ export function getFolderExportEntries(
     archiveLimits.upload
   )
     throw new Error("Folder exceeds the 40 MiB export limit.");
-  return folderEntries.filter((item) => item.path !== path);
+  const children = folderEntries.filter((item) => item.path !== path);
+  const filePaths = new Set(
+    children
+      .filter((item) => !item.path.endsWith("/"))
+      .map((item) => item.path),
+  );
+  for (const item of children) {
+    for (
+      let separator = item.path.indexOf("/", path.length);
+      separator !== -1;
+      separator = item.path.indexOf("/", separator + 1)
+    ) {
+      if (filePaths.has(item.path.slice(0, separator))) {
+        throw new Error(
+          "This folder contains a path used as both a file and a folder.",
+        );
+      }
+    }
+  }
+  return children;
 }
 
 export async function folderZip(
