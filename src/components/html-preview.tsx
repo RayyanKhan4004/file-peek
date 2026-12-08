@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
 export function HtmlPreview({ text, path }: { text: string; path: string }) {
-  const [preview, setPreview] = useState("");
+  const [preview, setPreview] = useState<{
+    text: string;
+    path: string;
+    html: string;
+  }>();
 
   useEffect(() => {
     const template = window.document.createElement("template");
@@ -16,12 +20,15 @@ export function HtmlPreview({ text, path }: { text: string; path: string }) {
       link.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
     }
 
-    setPreview(
-      '<!doctype html><meta charset="utf-8">' +
+    setPreview({
+      text,
+      path,
+      html:
+        '<!doctype html><meta charset="utf-8">' +
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'\">" +
         template.innerHTML,
-    );
-  }, [text]);
+    });
+  }, [text, path]);
 
   return (
     <iframe
@@ -29,7 +36,9 @@ export function HtmlPreview({ text, path }: { text: string; path: string }) {
       title={`HTML preview of ${path}`}
       sandbox=""
       referrerPolicy="no-referrer"
-      srcDoc={preview}
+      srcDoc={
+        preview?.text === text && preview.path === path ? preview.html : ""
+      }
     />
   );
 }

@@ -36,7 +36,6 @@ async function inflate(packed: Uint8Array<ArrayBuffer>, limit: number) {
     reader.releaseLock();
   }
 
-  if (length !== limit) throw new Error(invalidZip);
   const output = new Uint8Array(length);
   let offset = 0;
   for (const chunk of chunks) {
@@ -218,7 +217,10 @@ export async function readEntryBytes(
   const packed = new Uint8Array(
     await file.slice(entry.start, entry.start + entry.packedSize).arrayBuffer(),
   );
-  const raw = entry.method === 0 ? packed : await inflate(packed, entry.size);
+  const raw =
+    entry.method === 0
+      ? packed
+      : await inflate(packed, Math.min(limit, entry.size));
   if (raw.length !== entry.size) throw new Error(invalidZip);
   return raw;
 }

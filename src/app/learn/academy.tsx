@@ -723,30 +723,36 @@ export default function Academy({
             <h1>{unit.title}</h1>
             {(unit.quiz || unit.interview || unit.answers) && (
               <div className="tab-bar" aria-label="Lesson views">
-                <button
+                <Button
+                  type="button"
+                  variant="secondary"
                   aria-pressed={tab === "lesson"}
                   className={tab === "lesson" ? "selected" : ""}
                   onClick={() => setTab("lesson")}
                 >
                   <BookOpenIcon size={17} /> Lesson
-                </button>
+                </Button>
                 {(unit.quiz || unit.answers) && (
-                  <button
+                  <Button
+                    type="button"
+                    variant="secondary"
                     aria-pressed={tab === "quiz"}
                     className={tab === "quiz" ? "selected" : ""}
                     onClick={() => setTab("quiz")}
                   >
                     <GraduationCapIcon size={18} /> Quiz
-                  </button>
+                  </Button>
                 )}
                 {unit.interview && (
-                  <button
+                  <Button
+                    type="button"
+                    variant="secondary"
                     aria-pressed={tab === "interview"}
                     className={tab === "interview" ? "selected" : ""}
                     onClick={() => setTab("interview")}
                   >
                     <CodeIcon size={17} /> Interview prep
-                  </button>
+                  </Button>
                 )}
               </div>
             )}

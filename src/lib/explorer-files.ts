@@ -121,26 +121,31 @@ export function executableInfo(bytes: Uint8Array) {
   ].join("\n");
 }
 
+export function getFolderExportEntries(
+  file: File,
+  entries: IndexedEntry[],
+  path: string,
+) {
+  const folderEntries = entries.filter((item) => item.path.startsWith(path));
+  if (!path.endsWith("/") || !folderEntries.length) {
+    throw new Error("This folder is not in the archive.");
+  }
+  for (const item of folderEntries)
+    assertReadableEntry(file, item, archiveLimits.upload);
+  if (
+    folderEntries.reduce((sum, item) => sum + item.size, 0) >
+    archiveLimits.upload
+  )
+    throw new Error("Folder exceeds the 40 MiB export limit.");
+  return folderEntries.filter((item) => item.path !== path);
+}
+
 export async function folderZip(
   file: File,
   entries: IndexedEntry[],
   path: string,
 ) {
-  if (
-    !path.endsWith("/") ||
-    !entries.some((item) => item.path.startsWith(path))
-  ) {
-    throw new Error("This folder is not in the archive.");
-  }
-  for (const item of entries) {
-    if (item.path.startsWith(path))
-      assertReadableEntry(file, item, archiveLimits.upload);
-  }
-  const children = entries.filter(
-    (item) => item.path.startsWith(path) && item.path !== path,
-  );
-  if (children.reduce((sum, item) => sum + item.size, 0) > archiveLimits.upload)
-    throw new Error("Folder exceeds the 40 MiB export limit.");
+  const children = getFolderExportEntries(file, entries, path);
   const { Zip, ZipPassThrough } = await import("fflate");
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let exportError: Error | null = null;

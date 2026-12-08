@@ -13,7 +13,11 @@ import {
 import { buildArchiveTree, type ArchiveFolder } from "@/lib/archive-tree";
 import { downloadBlob } from "@/lib/download";
 import { EntryPreview } from "./entry-preview";
-import { folderZip, previewType } from "@/lib/explorer-files";
+import {
+  folderZip,
+  getFolderExportEntries,
+  previewType,
+} from "@/lib/explorer-files";
 import { Button } from "./ui/button";
 
 function Branch({
@@ -107,6 +111,17 @@ export function ArchiveExplorer({
   }
   const entry = entriesByPath.get(path);
   const directory = path.endsWith("/");
+  const folderBlocker = useMemo(() => {
+    if (!directory) return "";
+    try {
+      getFolderExportEntries(file, entries, path);
+      return "";
+    } catch (failure) {
+      return failure instanceof Error
+        ? failure.message
+        : "Folder export unavailable.";
+    }
+  }, [directory, entries, file, path]);
   const parent = path.slice(0, path.lastIndexOf("/") + 1);
   const imageFolder =
     entry && !entry.locked && previewType(path).startsWith("image/")
@@ -251,7 +266,10 @@ export function ArchiveExplorer({
               <Button
                 type="button"
                 variant="secondary"
-                disabled={entry?.locked}
+                disabled={entry?.locked || Boolean(folderBlocker)}
+                aria-describedby={
+                  folderBlocker ? "folder-export-blocker" : undefined
+                }
                 loading={busy}
                 icon={<DownloadSimpleIcon size={18} aria-hidden="true" />}
                 onClick={() => void download()}
@@ -263,6 +281,11 @@ export function ArchiveExplorer({
                     : "Download file"}
               </Button>
             </div>
+            {folderBlocker && (
+              <p className="muted" id="folder-export-blocker">
+                {folderBlocker}
+              </p>
+            )}
             {error && (
               <p className="explorer-alert" role="alert">
                 {error}
