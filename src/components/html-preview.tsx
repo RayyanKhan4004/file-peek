@@ -30,15 +30,15 @@ export function HtmlPreview({ text, path }: { text: string; path: string }) {
     });
   }, [text, path]);
 
+  if (preview?.text !== text || preview.path !== path) return null;
+
   return (
     <iframe
       className="explorer-document-preview"
       title={`HTML preview of ${path}`}
       sandbox=""
       referrerPolicy="no-referrer"
-      srcDoc={
-        preview?.text === text && preview.path === path ? preview.html : ""
-      }
+      srcDoc={preview.html}
     />
   );
 }
