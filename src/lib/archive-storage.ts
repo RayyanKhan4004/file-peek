@@ -10,7 +10,9 @@ function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("fullstack-academy", 1);
     request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore("archives", { keyPath: "id" });
+      const store = request.result.createObjectStore("archives", {
+        keyPath: "id",
+      });
       store.createIndex("recent", "lastOpened");
     };
     request.onsuccess = () => {
@@ -23,8 +25,13 @@ function openDatabase(): Promise<IDBDatabase> {
 }
 
 export async function archiveId(file: File) {
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    await file.arrayBuffer(),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 export async function listArchives(): Promise<ArchiveEntry[]> {
@@ -32,7 +39,11 @@ export async function listArchives(): Promise<ArchiveEntry[]> {
   try {
     return await new Promise((resolve, reject) => {
       const entries: ArchiveEntry[] = [];
-      const request = db.transaction("archives").objectStore("archives").index("recent").openCursor(null, "prev");
+      const request = db
+        .transaction("archives")
+        .objectStore("archives")
+        .index("recent")
+        .openCursor(null, "prev");
       request.onsuccess = () => {
         const cursor = request.result;
         if (!cursor) return resolve(entries);
@@ -50,12 +61,18 @@ export async function listArchives(): Promise<ArchiveEntry[]> {
 export async function readSavedArchive(id: string): Promise<File> {
   const db = await openDatabase();
   try {
-    const record = await new Promise<StoredArchive | undefined>((resolve, reject) => {
-      const request = db.transaction("archives").objectStore("archives").get(id);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    if (!record) throw new Error("This ZIP is no longer available in browser storage.");
+    const record = await new Promise<StoredArchive | undefined>(
+      (resolve, reject) => {
+        const request = db
+          .transaction("archives")
+          .objectStore("archives")
+          .get(id);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      },
+    );
+    if (!record)
+      throw new Error("This ZIP is no longer available in browser storage.");
     return new File([record.zip], record.name, { type: "application/zip" });
   } finally {
     db.close();
