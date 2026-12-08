@@ -84,7 +84,7 @@ export function ArchiveExplorer({
   file: File;
   entries: IndexedEntry[];
 }) {
-  const { root, searchablePaths } = useMemo(
+  const { root, searchablePaths, entriesByPath } = useMemo(
     () => buildArchiveTree(entries),
     [entries],
   );
@@ -99,23 +99,38 @@ export function ArchiveExplorer({
     setMobileNav(false);
   }
   function openDocument(next: string) {
-    if (!entries.some((item) => item.path === next)) return false;
+    if (!entriesByPath.has(next)) return false;
     select(next);
     return true;
   }
-  const entry = entries.find((item) => item.path === path);
+  const entry = entriesByPath.get(path);
   const directory = path.endsWith("/");
   const parent = path.slice(0, path.lastIndexOf("/") + 1);
-  const images = entries.filter(
-    (item) =>
-      previewType(item.path).startsWith("image/") &&
-      !item.locked &&
-      item.path.slice(0, item.path.lastIndexOf("/") + 1) === parent,
+  const imageFolder =
+    entry && !entry.locked && previewType(path).startsWith("image/")
+      ? parent
+      : null;
+  const images = useMemo(
+    () =>
+      imageFolder === null
+        ? []
+        : entries.filter(
+            (item) =>
+              !item.locked &&
+              item.path.slice(0, item.path.lastIndexOf("/") + 1) ===
+                imageFolder &&
+              previewType(item.path).startsWith("image/"),
+          ),
+    [entries, imageFolder],
   );
   const search = query.trim().toLowerCase();
-  const matches = search
-    ? searchablePaths.filter((item) => item.toLowerCase().includes(search))
-    : [];
+  const matches = useMemo(
+    () =>
+      search
+        ? searchablePaths.filter((item) => item.toLowerCase().includes(search))
+        : [],
+    [searchablePaths, search],
+  );
   async function download() {
     setBusy(true);
     setError("");

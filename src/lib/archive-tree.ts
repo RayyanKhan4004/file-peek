@@ -12,8 +12,10 @@ function folder(): ArchiveFolder {
 export function buildArchiveTree(entries: IndexedEntry[]) {
   const root = folder();
   const paths = new Set<string>();
+  const entriesByPath = new Map<string, IndexedEntry>();
 
   for (const entry of entries) {
+    entriesByPath.set(entry.path, entry);
     paths.add(entry.path);
     const parts = entry.path.split("/");
     parts.pop();
@@ -34,5 +36,5 @@ export function buildArchiveTree(entries: IndexedEntry[]) {
     if (!entry.path.endsWith("/")) current.files.push(entry);
   }
 
-  return { root, searchablePaths: [...paths] };
+  return { root, searchablePaths: [...paths], entriesByPath };
 }

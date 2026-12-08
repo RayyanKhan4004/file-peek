@@ -175,6 +175,17 @@ export function restoreProgress(
   };
 }
 
+export function countAnsweredQuestions(
+  answers: Progress["drafts"][string] | undefined,
+  questions: number,
+) {
+  let answered = 0;
+  for (const [index, answer] of Object.entries(answers ?? {})) {
+    if (Number(index) < questions && answer.trim()) answered++;
+  }
+  return answered;
+}
+
 export function progressResults(units: Unit[], progress: Progress) {
   const completed = new Set(progress.completed);
   const viewed = new Set(progress.viewed);
@@ -183,10 +194,10 @@ export function progressResults(units: Unit[], progress: Progress) {
     .filter((unit) => unit.isLesson)
     .map((unit) => {
       const questions = unit.quizQuestionCount;
-      const answers = progress.drafts[unit.id] ?? {};
-      const answered = Object.entries(answers).filter(
-        ([index, answer]) => Number(index) < questions && answer.trim(),
-      ).length;
+      const answered = countAnsweredQuestions(
+        progress.drafts[unit.id],
+        questions,
+      );
       const quizStatus =
         importedQuizzes.has(unit.id) ||
         (questions > 0 && answered === questions)

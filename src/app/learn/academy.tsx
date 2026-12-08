@@ -34,6 +34,7 @@ import { CsvPreview } from "@/components/csv-preview";
 import {
   answerLimit,
   conceptKey,
+  countAnsweredQuestions,
   emptyProgress,
   progressFromCsv,
   progressResults,
@@ -92,26 +93,34 @@ export default function Academy({
   const selected = savedProgress.position?.id ?? "";
   const tab = savedProgress.position?.tab ?? "lesson";
   const { completed } = savedProgress;
+  const completedIds = useMemo(() => new Set(completed), [completed]);
+  const lessons = useMemo(() => units.filter((item) => item.isLesson), [units]);
   const results = useMemo(
-    () => progressResults(units, savedProgress),
-    [units, savedProgress],
+    () => (reportOpen ? progressResults(lessons, savedProgress) : []),
+    [lessons, reportOpen, savedProgress],
   );
   const currentIndex = units.findIndex((unit) => unit.id === selected);
   const unit = units[currentIndex];
   const query = search.trim().toLowerCase();
   const files = useMemo(
     () =>
-      units.filter((item) =>
-        [
-          item.id,
-          item.title,
-          ...item.concepts.map((concept) => concept.name),
-        ].some((value) => value.toLowerCase().includes(query)),
-      ),
+      query
+        ? units.filter(
+            (item) =>
+              item.id.toLowerCase().includes(query) ||
+              item.title.toLowerCase().includes(query) ||
+              item.concepts.some((concept) =>
+                concept.name.toLowerCase().includes(query),
+              ),
+          )
+        : units,
     [units, query],
   );
-  const lessons = units.filter((item) => item.isLesson);
-  const finished = lessons.filter((item) => completed.includes(item.id)).length;
+  const finished = useMemo(() => {
+    let count = 0;
+    for (const lesson of lessons) if (completedIds.has(lesson.id)) count++;
+    return count;
+  }, [lessons, completedIds]);
   const progress = lessons.length
     ? Math.round((finished / lessons.length) * 100)
     : 0;
@@ -528,7 +537,7 @@ export default function Academy({
             </Button>
             <Button
               variant="secondary"
-              disabled={busy || exploring || results.length === 0}
+              disabled={busy || exploring || lessons.length === 0}
               onClick={(event) => {
                 exportTrigger.current = event.currentTarget;
                 saveProgress();
@@ -694,7 +703,7 @@ export default function Academy({
             <FileTree
               files={files}
               selected={selected}
-              completed={completed}
+              completed={completedIds}
               searching={Boolean(query)}
               onSelect={select}
             />
@@ -766,7 +775,7 @@ export default function Academy({
                   <Markdown
                     conceptStatus={(id) =>
                       unit.concepts.some((concept) => concept.id === id)
-                        ? completed.includes(conceptKey(unit, id))
+                        ? completedIds.has(conceptKey(unit, id))
                         : undefined
                     }
                     text={unit.outline || "This file is empty."}
@@ -783,7 +792,7 @@ export default function Academy({
                         <label key={key}>
                           <input
                             type="checkbox"
-                            checked={completed.includes(key)}
+                            checked={completedIds.has(key)}
                             onChange={() => toggleComplete(key)}
                           />
                           {concept.name}
@@ -799,7 +808,12 @@ export default function Academy({
               <>
                 {questions.length > 0 && (
                   <p className="muted" role="status">
-                    {results.find((row) => row.path === unit.id)?.answered ?? 0}{" "}
+                    {unit.isLesson
+                      ? countAnsweredQuestions(
+                          savedProgress.drafts[unit.id],
+                          unit.quizQuestionCount,
+                        )
+                      : 0}{" "}
                     of {questions.length} answered
                   </p>
                 )}
@@ -875,11 +889,11 @@ export default function Academy({
               </Button>
               {unit.isLesson && (
                 <Button
-                  variant={completed.includes(unit.id) ? "soft" : "primary"}
-                  aria-pressed={completed.includes(unit.id)}
+                  variant={completedIds.has(unit.id) ? "soft" : "primary"}
+                  aria-pressed={completedIds.has(unit.id)}
                   onClick={() => toggleComplete(unit.id)}
                 >
-                  {completed.includes(unit.id) ? "Completed" : "Mark complete"}
+                  {completedIds.has(unit.id) ? "Completed" : "Mark complete"}
                 </Button>
               )}
               <Button

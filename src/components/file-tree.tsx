@@ -1,24 +1,19 @@
 import { BookOpenIcon } from "@phosphor-icons/react/BookOpen";
 import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
 import { CheckIcon } from "@phosphor-icons/react/Check";
+import { useMemo } from "react";
 import type { Unit } from "@/lib/curriculum";
 
 type Folder = { name: string; files: Unit[]; children: Map<string, Folder> };
 type FileTreeProps = {
   files: Unit[];
   selected: string;
-  completed: string[];
+  completed: ReadonlySet<string>;
   searching: boolean;
   onSelect: (id: string) => void;
 };
 
-export function FileTree({
-  files,
-  selected,
-  completed,
-  searching,
-  onSelect,
-}: FileTreeProps) {
+function buildFileTree(files: Unit[]) {
   const root: Folder = { name: "", files: [], children: new Map() };
 
   for (const file of files) {
@@ -35,6 +30,17 @@ export function FileTree({
     }
     folder.files.push(file);
   }
+  return root;
+}
+
+export function FileTree({
+  files,
+  selected,
+  completed,
+  searching,
+  onSelect,
+}: FileTreeProps) {
+  const root = useMemo(() => buildFileTree(files), [files]);
 
   function renderFolder(folder: Folder, prefix = ""): React.ReactNode {
     return (
@@ -46,7 +52,7 @@ export function FileTree({
             aria-current={file.id === selected ? "page" : undefined}
             onClick={() => onSelect(file.id)}
           >
-            {completed.includes(file.id) ? (
+            {completed.has(file.id) ? (
               <CheckIcon size={15} />
             ) : (
               <BookOpenIcon size={15} />
