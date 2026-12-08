@@ -594,7 +594,7 @@ th {
 .explorer-row svg,
 .explorer-empty svg {
   flex: none;
-  color: #207873;
+  color: var(--muted);
 }
 .archive-explorer .viewer-sidebar summary svg {
   transform: none;
@@ -634,13 +634,14 @@ th {
   overflow-wrap: anywhere;
   text-align: left;
 }
-.explorer-row:hover,
+.explorer-row.ui-button:not(:disabled):hover,
 .explorer-tree summary:hover {
-  background: #f2f8f7;
+  background: var(--paper);
 }
-.explorer-row[aria-current="true"] {
-  background: #dff2ef;
-  color: #155953;
+.explorer-row.ui-button[aria-current="true"] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink);
   font-weight: 650;
 }
 .explorer-folder-action {
@@ -673,7 +674,9 @@ th {
   color: var(--muted);
 }
 .explorer-alert {
-  color: #8c2626;
+  background: var(--pink);
+  color: var(--ink);
+  padding: 0.5rem;
 }
 .explorer-preview .text-preview {
   max-height: 65vh;
@@ -691,11 +694,4 @@ th {
 }
 .explorer-audio {
   width: 100%;
-}
-.explorer-preview .progress-actions button {
-  padding: 0.35rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 0.45rem;
-  background: var(--paper);
-  color: var(--ink);
 }

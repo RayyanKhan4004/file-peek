@@ -1,3 +1,4 @@
+import { Button } from "./ui/button";
 import { useEffect, useState } from "react";
 import {
   archiveLimits,
@@ -39,10 +40,10 @@ export function EntryPreview({
   const [raw, setRaw] = useState(false);
   const [zoom, setZoom] = useState(false);
   useEffect(() => {
-    if (entry.locked || (!type && entry.size > archiveLimits.entry)) return;
+    if (entry.locked || !type) return;
     let active = true,
       url = "";
-    const textFile = !type || type === "text/plain";
+    const textFile = type === "text/plain";
     readEntryBytes(file, entry, textFile ? archiveLimits.entry : mediaLimit)
       .then(async (bytes) => {
         if (!active) return;
@@ -87,8 +88,10 @@ export function EntryPreview({
     };
   }, [file, entry, type]);
   if (entry.locked) return <p>Password-protected file.</p>;
-  if (!type && entry.size > archiveLimits.entry)
-    return <p>No preview available at this size. You can download the file.</p>;
+  if (!type)
+    return (
+      <p>No preview is available for this format. You can download the file.</p>
+    );
   if (value.error) return <p role="status">{value.error}</p>;
   if (value.paragraphs)
     return (
@@ -107,22 +110,24 @@ export function EntryPreview({
       return (
         <>
           <div className="tab-bar" role="group" aria-label="Markdown view">
-            <button
+            <Button
+              variant="secondary"
               type="button"
               aria-pressed={!raw}
               className={!raw ? "selected" : ""}
               onClick={() => setRaw(false)}
             >
               Preview
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               aria-pressed={raw}
               className={raw ? "selected" : ""}
               onClick={() => setRaw(true)}
             >
               Source
-            </button>
+            </Button>
           </div>
           {raw ? (
             <pre className="text-preview" tabIndex={0}>
@@ -193,21 +198,29 @@ export function EntryPreview({
   return (
     <>
       <div className="progress-actions">
-        <button
+        <Button
+          variant="secondary"
+          type="button"
           disabled={index <= 0}
           onClick={() => select(images[index - 1].path)}
         >
           Previous image
-        </button>
-        <button onClick={() => setZoom(!zoom)}>
+        </Button>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => setZoom(!zoom)}
+        >
           {zoom ? "Fit image" : "Actual size"}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
+          type="button"
           disabled={index < 0 || index >= images.length - 1}
           onClick={() => select(images[index + 1].path)}
         >
           Next image
-        </button>
+        </Button>
       </div>
       <div style={{ overflow: "auto" }}>
         <img

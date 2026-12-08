@@ -38,7 +38,8 @@ function Branch({
                 <FolderIcon size={17} aria-hidden="true" />
                 {name}
               </summary>
-              <button
+              <Button
+                variant="secondary"
                 className="explorer-row explorer-folder-action"
                 type="button"
                 aria-current={path === folderPath ? "true" : undefined}
@@ -46,7 +47,7 @@ function Branch({
                 onClick={() => select(folderPath)}
               >
                 Select this folder
-              </button>
+              </Button>
               <Branch
                 node={child}
                 prefix={folderPath}
@@ -59,7 +60,8 @@ function Branch({
       })}
       {node.files.map((entry) => (
         <li key={entry.path}>
-          <button
+          <Button
+            variant="secondary"
             className="explorer-row"
             type="button"
             aria-current={path === entry.path ? "true" : undefined}
@@ -70,7 +72,7 @@ function Branch({
               {entry.path.split("/").pop()}
               {entry.locked && " (locked)"}
             </span>
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -156,14 +158,15 @@ export function ArchiveExplorer({
         }
         id="archive-files"
       >
-        <button
+        <Button
+          variant="secondary"
           type="button"
           className="icon-btn close-viewer-menu"
           onClick={() => setMobileNav(false)}
           aria-label="Close contents"
         >
           <XIcon size={20} />
-        </button>
+        </Button>
         <div className="explorer-sidebar-header">
           <h2>
             <FileZipIcon size={22} aria-hidden="true" />
@@ -186,7 +189,8 @@ export function ArchiveExplorer({
               <ul className="explorer-tree">
                 {matches.map((item) => (
                   <li key={item}>
-                    <button
+                    <Button
+                      variant="secondary"
                       className="explorer-row"
                       type="button"
                       aria-current={path === item ? "true" : undefined}
@@ -198,7 +202,7 @@ export function ArchiveExplorer({
                         <FileIcon size={17} aria-hidden="true" />
                       )}
                       <span>{item}</span>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -227,13 +231,14 @@ export function ArchiveExplorer({
           <>
             {location && (
               <p className="file-path">
-                <button
+                <Button
+                  variant="secondary"
                   className="inline-link"
                   type="button"
                   onClick={() => select(parts.join("/") + "/")}
                 >
                   {location}
-                </button>
+                </Button>
               </p>
             )}
             <h1>{name}</h1>
