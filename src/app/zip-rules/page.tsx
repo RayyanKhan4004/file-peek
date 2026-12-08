@@ -37,7 +37,8 @@ export default function ZipRules() {
       <p>
         All files opens Markdown in Preview mode. Choose Source to read the
         original text. CSV opens as a table. Text and code previews support up
-        to 512 KiB, and HTML displays as text.
+        to 512 KiB. HTML opens in a static preview with a Source tab. Scripts,
+        links, forms, and external resources are disabled.
       </p>
       <p>
         PDF, DOCX, supported images, audio, video and Windows executable

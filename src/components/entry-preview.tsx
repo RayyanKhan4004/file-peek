@@ -14,6 +14,7 @@ import {
   readDocx,
 } from "@/lib/explorer-files";
 import { CsvPreview } from "./csv-preview";
+import { HtmlPreview } from "./html-preview";
 import { Markdown } from "./markdown";
 import { SpinnerIcon } from "./ui/spinner-icon";
 
@@ -31,6 +32,7 @@ export function EntryPreview({
   openDocument: (path: string) => boolean;
 }) {
   const type = previewType(entry.path);
+  const isHtml = /\.html?$/i.test(entry.path);
   const [value, setValue] = useState<{
     text?: string;
     paragraphs?: string[];
@@ -106,10 +108,14 @@ export function EntryPreview({
       </article>
     );
   if (value.text !== undefined) {
-    if (/\.(md|markdown)$/i.test(entry.path))
+    if (isHtml || /\.(md|markdown)$/i.test(entry.path))
       return (
         <>
-          <div className="tab-bar" role="group" aria-label="Markdown view">
+          <div
+            className="tab-bar"
+            role="group"
+            aria-label={isHtml ? "HTML view" : "Markdown view"}
+          >
             <Button
               variant="secondary"
               type="button"
@@ -133,6 +139,12 @@ export function EntryPreview({
             <pre className="text-preview" tabIndex={0}>
               {value.text || "Empty file"}
             </pre>
+          ) : isHtml ? (
+            value.text ? (
+              <HtmlPreview text={value.text} path={entry.path} />
+            ) : (
+              <p>This file is empty.</p>
+            )
           ) : (
             <Markdown
               text={value.text || "This file is empty."}
@@ -153,7 +165,7 @@ export function EntryPreview({
   if (type === "application/pdf")
     return (
       <object
-        className="explorer-pdf"
+        className="explorer-document-preview"
         data={value.url}
         type={type}
         aria-label={entry.path}

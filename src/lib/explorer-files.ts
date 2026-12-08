@@ -36,7 +36,7 @@ const formats: Record<string, string> = {
 export function previewType(path: string) {
   const ext = /\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "";
   if (
-    /^(txt|md|markdown|csv|json|js|jsx|ts|tsx|html|css|xml|yaml|yml|py|java|c|cpp|h|rs|go|sh|sql|toml|ini|log)$/.test(
+    /^(txt|md|markdown|csv|json|js|jsx|ts|tsx|html|htm|css|xml|yaml|yml|py|java|c|cpp|h|rs|go|sh|sql|toml|ini|log)$/.test(
       ext,
     )
   )
