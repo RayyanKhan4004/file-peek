@@ -24,6 +24,7 @@ export default function RootLayout({
         <footer className="site-footer">
           <nav aria-label="File Peek information">
             <Link href="/">File Peek</Link>
+            <Link href="/whats-new/">What’s new</Link>
             <Link href="/zip-rules/">ZIP rules</Link>
             <Link href="/privacy/">Privacy</Link>
           </nav>
