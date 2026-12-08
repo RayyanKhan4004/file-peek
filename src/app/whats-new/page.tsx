@@ -91,7 +91,9 @@ export default function WhatsNew() {
     <main className="information-page">
       <Link href="/">Back to File Peek</Link>
       <h1>What’s new</h1>
-      <p className="muted">Versions before 1.0.0 mark development milestones.</p>
+      <p className="muted">
+        Versions before 1.0.0 mark development milestones.
+      </p>
       {updates.map(({ version, title, changes }) => (
         <section key={version} aria-labelledby={`version-${version}`}>
           <h2 id={`version-${version}`}>

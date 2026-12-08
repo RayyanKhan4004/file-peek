@@ -20,6 +20,8 @@ import {
 } from "@/lib/explorer-files";
 import { Button } from "./ui/button";
 
+const searchPageSize = 50;
+
 function Branch({
   node,
   prefix,
@@ -96,6 +98,7 @@ export function ArchiveExplorer({
   );
   const [path, setPath] = useState("");
   const [query, setQuery] = useState("");
+  const [searchPage, setSearchPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
@@ -148,6 +151,9 @@ export function ArchiveExplorer({
         : [],
     [searchablePaths, search],
   );
+  const pageCount = Math.ceil(matches.length / searchPageSize);
+  const currentPage = Math.min(searchPage, Math.max(0, pageCount - 1));
+  const start = currentPage * searchPageSize;
   async function download() {
     setBusy(true);
     setError("");
@@ -193,7 +199,10 @@ export function ArchiveExplorer({
               aria-label="Search archive"
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setSearchPage(0);
+              }}
               placeholder="Search files and folders"
             />
           </label>
@@ -201,26 +210,59 @@ export function ArchiveExplorer({
         <nav className="explorer-files" aria-label="Archive files">
           {search ? (
             matches.length ? (
-              <ul className="explorer-tree">
-                {matches.map((item) => (
-                  <li key={item}>
+              <>
+                {pageCount > 1 && (
+                  <div
+                    className="progress-actions"
+                    aria-label="Search result pages"
+                    role="group"
+                  >
                     <Button
-                      variant="secondary"
-                      className="explorer-row"
                       type="button"
-                      aria-current={path === item ? "true" : undefined}
-                      onClick={() => select(item)}
+                      variant="secondary"
+                      disabled={currentPage === 0}
+                      onClick={() => setSearchPage(currentPage - 1)}
+                      aria-label="Previous search results"
                     >
-                      {item.endsWith("/") ? (
-                        <FolderIcon size={17} aria-hidden="true" />
-                      ) : (
-                        <FileIcon size={17} aria-hidden="true" />
-                      )}
-                      <span>{item}</span>
+                      Previous
                     </Button>
-                  </li>
-                ))}
-              </ul>
+                    <span className="muted" role="status">
+                      {start + 1}–
+                      {Math.min(start + searchPageSize, matches.length)} of{" "}
+                      {matches.length}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={currentPage + 1 >= pageCount}
+                      onClick={() => setSearchPage(currentPage + 1)}
+                      aria-label="Next search results"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+                <ul className="explorer-tree">
+                  {matches.slice(start, start + searchPageSize).map((item) => (
+                    <li key={item}>
+                      <Button
+                        variant="secondary"
+                        className="explorer-row"
+                        type="button"
+                        aria-current={path === item ? "true" : undefined}
+                        onClick={() => select(item)}
+                      >
+                        {item.endsWith("/") ? (
+                          <FolderIcon size={17} aria-hidden="true" />
+                        ) : (
+                          <FileIcon size={17} aria-hidden="true" />
+                        )}
+                        <span>{item}</span>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
               <p>No matching files.</p>
             )

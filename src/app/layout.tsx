@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { version } from "../../package.json";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,7 +25,7 @@ export default function RootLayout({
         <footer className="site-footer">
           <nav aria-label="File Peek information">
             <Link href="/">File Peek</Link>
-            <Link href="/whats-new/">What’s new</Link>
+            <Link href="/whats-new/">What’s new · v{version}</Link>
             <Link href="/zip-rules/">ZIP rules</Link>
             <Link href="/privacy/">Privacy</Link>
           </nav>
