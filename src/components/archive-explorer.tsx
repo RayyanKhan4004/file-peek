@@ -52,6 +52,16 @@ function Branch({ node, prefix, path, select }: { node: Folder; prefix: string; 
 
 export function ArchiveExplorer({ file, entries }: { file: File; entries: IndexedEntry[] }) {
   const root = useMemo(() => tree(entries), [entries]);
+  const searchablePaths = useMemo(() => {
+    const paths = new Set<string>();
+    for (const entry of entries) {
+      paths.add(entry.path);
+      for (let index = entry.path.indexOf("/"); index !== -1; index = entry.path.indexOf("/", index + 1)) {
+        paths.add(entry.path.slice(0, index + 1));
+      }
+    }
+    return [...paths];
+  }, [entries]);
   const [path, setPath] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,7 +78,8 @@ export function ArchiveExplorer({ file, entries }: { file: File; entries: Indexe
   const parent = path.slice(0,path.lastIndexOf("/")+1);
   const images = entries.filter(item => previewType(item.path).startsWith("image/") && !item.locked &&
     item.path.slice(0,item.path.lastIndexOf("/")+1) === parent);
-  const matches = entries.filter(item => item.path.toLowerCase().includes(query.trim().toLowerCase()));
+  const search = query.trim().toLowerCase();
+  const matches = search ? searchablePaths.filter(item => item.toLowerCase().includes(search)) : [];
   async function download() {
     setBusy(true); setError("");
     try {
@@ -96,8 +107,11 @@ export function ArchiveExplorer({ file, entries }: { file: File; entries: Indexe
         </label>
       </div>
       <nav className="explorer-files" aria-label="Archive files">
-        {query.trim() ? matches.length ? <ul className="explorer-tree">{matches.map(item => <li key={item.path}>
-          <button className="explorer-row" type="button" aria-current={path === item.path ? "true" : undefined} onClick={() => select(item.path)}>{item.path}</button>
+        {search ? matches.length ? <ul className="explorer-tree">{matches.map(item => <li key={item}>
+          <button className="explorer-row" type="button" aria-current={path === item ? "true" : undefined} onClick={() => select(item)}>
+            {item.endsWith("/") ? <FolderIcon size={17} aria-hidden="true" /> : <FileIcon size={17} aria-hidden="true" />}
+            <span>{item}</span>
+          </button>
         </li>)}</ul> : <p>No matching files.</p>
           : entries.length ? <Branch node={root} prefix="" path={path} select={select} /> : <p>This ZIP is empty.</p>}
       </nav>
@@ -106,7 +120,8 @@ export function ArchiveExplorer({ file, entries }: { file: File; entries: Indexe
       <Button type="button" className="open-viewer-menu" variant="secondary" aria-expanded={mobileNav}
         aria-controls="archive-files" onClick={() => setMobileNav(true)}>Browse files</Button>
       {path ? <>
-        {location && <p className="file-path">{location}</p>}
+        {location && <p className="file-path"><button className="inline-link" type="button"
+          onClick={() => select(parts.join("/") + "/")}>{location}</button></p>}
         <h1>{name}</h1>
         <div className="explorer-inspector-actions">
           {entry && !directory && <span className="muted">{entry.size.toLocaleString()} bytes</span>}

@@ -1,4 +1,4 @@
-import { archiveLimits, indexArchive, readEntryBytes, type IndexedEntry } from "./archive";
+import { archiveLimits, assertReadableEntry, indexArchive, readEntryBytes, type IndexedEntry } from "./archive";
 
 export const mediaLimit = 16 * 1024 ** 2;
 export const docxType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -27,7 +27,7 @@ export function decodePreviewText(bytes: Uint8Array) {
 }
 
 export async function readDocx(bytes: Uint8Array<ArrayBuffer>) {
-  const file = new File([bytes], "document.docx");
+  const file = new File([bytes], "document.zip");
   const entries = await indexArchive(file);
   const document = entries.find(entry => entry.path === "word/document.xml");
   if (!document) throw new Error("This Word file does not contain a readable document.");
@@ -56,14 +56,35 @@ export function executableInfo(bytes: Uint8Array) {
 }
 
 export async function folderZip(file: File, entries: IndexedEntry[], path: string) {
+  if (!path.endsWith("/") || !entries.some(item => item.path.startsWith(path))) {
+    throw new Error("This folder is not in the archive.");
+  }
+  for (const item of entries) {
+    if (item.path.startsWith(path)) assertReadableEntry(file, item, archiveLimits.upload);
+  }
   const children = entries.filter(item => item.path.startsWith(path) && item.path !== path);
   if (children.reduce((sum,item) => sum+item.size,0) > archiveLimits.upload) throw new Error("Folder exceeds the 40 MiB export limit.");
-  const contents: Record<string,Uint8Array> = Object.create(null);
-  for (const item of children) {
-    const name = item.path.slice(path.length);
-    contents[name] = item.path.endsWith("/") ? new Uint8Array() : await readEntryBytes(file,item,archiveLimits.upload);
+  const { Zip, ZipPassThrough } = await import("fflate");
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let exportError: Error | null = null;
+  const zip = new Zip((error, chunk) => {
+    if (error) exportError = error;
+    else chunks.push(new Uint8Array(chunk));
+  });
+  try {
+    for (const item of children) {
+      const output = new ZipPassThrough(item.path.slice(path.length));
+      zip.add(output);
+      const bytes = item.path.endsWith("/") ? new Uint8Array() : await readEntryBytes(file, item, archiveLimits.upload);
+      output.push(bytes, true);
+      if (exportError) throw exportError;
+    }
+    zip.end();
+    if (exportError) throw exportError;
+    return new Blob(chunks, { type: "application/zip" });
+  } catch (error) {
+    zip.terminate();
+    throw error;
   }
-  const { zipSync } = await import("fflate");
-  return new Blob([new Uint8Array(zipSync(contents,{level:0}))],{type:"application/zip"});
 }
 
